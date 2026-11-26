@@ -29,16 +29,22 @@ function App() {
             try {
                 const params = new URLSearchParams({
                     category,
-                    country: "us",
                     pageSize: PAGE_SIZE,
                     page,
-                    apiKey: import.meta.env.VITE_NEWS_API_KEY,
                 });
                 if (query) params.set("q", query);
 
-                const response = await fetch(
-                    `https://newsapi.org/v2/top-headlines?${params}`
-                );
+                // In development we call NewsAPI directly (allowed on localhost).
+                // In production we call our own serverless function (/api/news),
+                // which keeps the API key secret and avoids NewsAPI's browser block.
+                let url = `/api/news?${params}`;
+                if (import.meta.env.DEV) {
+                    params.set("country", "us");
+                    params.set("apiKey", import.meta.env.VITE_NEWS_API_KEY);
+                    url = `https://newsapi.org/v2/top-headlines?${params}`;
+                }
+
+                const response = await fetch(url);
                 const data = await response.json();
                 if (data.status === "error") throw new Error(data.message);
 
